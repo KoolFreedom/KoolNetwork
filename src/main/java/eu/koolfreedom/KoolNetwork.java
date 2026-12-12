@@ -37,6 +37,7 @@ public class KoolNetwork
     private final Path dataDirectory;
 
     private List<String> devWhitelist = new ArrayList<>();
+    private CrackedAuthManager authManager;
 
     @Inject
     public KoolNetwork(ProxyServer server, Logger logger, @DataDirectory Path dataDirectory)
@@ -50,6 +51,7 @@ public class KoolNetwork
     public void onProxyInitialize(ProxyInitializeEvent event)
     {
         loadConfig();
+        authManager = new CrackedAuthManager(dataDirectory, logger);
 
         server.getCommandManager().register(
                 server.getCommandManager().metaBuilder("server")
@@ -66,6 +68,22 @@ public class KoolNetwork
                         .build(),
                 new AdminCommand(this)
         );
+
+            server.getCommandManager().register(
+                server.getCommandManager().metaBuilder("register")
+                    .aliases("reg")
+                    .plugin(this)
+                    .build(),
+                new AuthCommand(this, true)
+            );
+
+            server.getCommandManager().register(
+                server.getCommandManager().metaBuilder("login")
+                    .aliases("l")
+                    .plugin(this)
+                    .build(),
+                new AuthCommand(this, false)
+            );
 
         server.getEventManager().register(this, new NetworkListener(server, this));
 
@@ -119,6 +137,7 @@ public class KoolNetwork
 
     public ProxyServer getServer() { return server; }
     public Logger getLogger()      { return logger; }
+    public CrackedAuthManager getAuthManager() { return authManager; }
 
     // --- Admin command ---
 

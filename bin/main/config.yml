@@ -1,7 +1,0 @@
-# KoolNetwork Configuration
-
-# UUIDs of players allowed to access the dev server.
-# Add a player's UUID (with dashes) to grant them access.
-# Use /koolnetwork reload to apply changes without restarting Velocity.
-dev-whitelist:
-  - "00000000-0000-0000-0000-000000000000"

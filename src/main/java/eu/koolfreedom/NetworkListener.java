@@ -1,14 +1,23 @@
 package eu.koolfreedom;
 
 import java.util.Optional;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import com.velocitypowered.api.event.Subscribe;
+import com.velocitypowered.api.event.EventTask;
+import com.velocitypowered.api.event.connection.DisconnectEvent;
+import com.velocitypowered.api.event.connection.PreLoginEvent;
+import com.velocitypowered.api.event.player.GameProfileRequestEvent;
 import com.velocitypowered.api.event.player.KickedFromServerEvent;
 import com.velocitypowered.api.event.player.PlayerChooseInitialServerEvent;
+import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
 
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 
 public class NetworkListener
@@ -19,11 +28,77 @@ public class NetworkListener
 
     private final ProxyServer proxy;
     private final KoolNetwork plugin;
+    private final PremiumProfileLookup profileLookup = new PremiumProfileLookup();
+    private final ConcurrentMap<UUID, String> crackedSessions = new ConcurrentHashMap<>();
 
     public NetworkListener(ProxyServer proxy, KoolNetwork plugin)
     {
         this.proxy  = proxy;
         this.plugin = plugin;
+    }
+
+    @Subscribe
+    public EventTask onPreLogin(PreLoginEvent event)
+    {
+        String username = event.getUsername();
+        UUID sessionId = event.getConnection().getSessionId();
+
+        return EventTask.withContinuation(continuation -> profileLookup.isPremium(username)
+            .whenComplete((premium, error) ->
+            {
+                if (error != null)
+                {
+                    plugin.getLogger().warn("Unable to verify Minecraft profile for {}", username, error);
+                    event.setResult(PreLoginEvent.PreLoginComponentResult.denied(
+                        Component.text("Could not verify your Minecraft account. Please try again shortly.")));
+                }
+                else if (premium)
+                {
+                    event.setResult(PreLoginEvent.PreLoginComponentResult.forceOnlineMode());
+                }
+                else
+                {
+                    crackedSessions.put(sessionId, username);
+                    event.setResult(PreLoginEvent.PreLoginComponentResult.forceOfflineMode());
+                }
+
+                continuation.resume();
+            }));
+    }
+
+    @Subscribe
+    public void onGameProfileRequest(GameProfileRequestEvent event)
+    {
+        UUID sessionId = event.getConnection().getSessionId();
+        String username = crackedSessions.remove(sessionId);
+        if (username == null) return;
+
+        var profile = event.getGameProfile();
+        String prefixedName = "+" + username.substring(0, Math.min(username.length(), 15));
+        event.setGameProfile(profile.withName(prefixedName));
+        plugin.getAuthManager().markCracked(sessionId, profile.getId(), username);
+    }
+
+    @Subscribe
+    public void onServerPreConnect(ServerPreConnectEvent event)
+    {
+        if (!plugin.getAuthManager().isCracked(event.getPlayer())
+            || plugin.getAuthManager().isAuthenticated(event.getPlayer())) return;
+
+        if (!event.getOriginalServer().getServerInfo().getName().equalsIgnoreCase(LIMBO))
+        {
+            event.setResult(ServerPreConnectEvent.ServerResult.denied());
+            event.getPlayer().sendMessage(MM.deserialize(
+                PREFIX + "<red>Authenticate first with <white>/register</white> or <white>/login</white>."));
+        }
+    }
+
+    @Subscribe
+    public void onDisconnect(DisconnectEvent event)
+    {
+        UUID sessionId = event.getPlayer().getSessionId();
+        crackedSessions.remove(sessionId);
+        plugin.getAuthManager().disconnect(sessionId);
     }
 
     @Subscribe
@@ -36,6 +111,16 @@ public class NetworkListener
     public void onServerPostConnect(ServerPostConnectEvent event)
     {
         if (event.getPreviousServer() != null) return;
+
+        if (plugin.getAuthManager().isCracked(event.getPlayer())
+            && !plugin.getAuthManager().isAuthenticated(event.getPlayer()))
+        {
+            event.getPlayer().sendMessage(MM.deserialize(
+                "\n" + PREFIX + "<yellow>Cracked account detected.</yellow>\n"
+                + "<gray>Use <white>/register <password> <confirm></white> to create an account,\n"
+                + "or <white>/login <password></white> to continue.</gray>\n"));
+            return;
+        }
 
         event.getPlayer().sendMessage(MM.deserialize(
             "\n" + PREFIX + "<white>Welcome to KoolFreedom!</white>\n\n"

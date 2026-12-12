@@ -36,6 +36,12 @@ public class ServerCommand implements SimpleCommand
             return;
         }
 
+        if (plugin.getAuthManager().isCracked(player) && !plugin.getAuthManager().isAuthenticated(player))
+        {
+            player.sendMessage(MM.deserialize(PREFIX + "<red>Authenticate first with <white>/register</white> or <white>/login</white>."));
+            return;
+        }
+
         String[] args = invocation.arguments();
 
         if (args.length == 0)
