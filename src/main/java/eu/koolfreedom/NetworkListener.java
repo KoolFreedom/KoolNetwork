@@ -7,6 +7,7 @@ import java.util.concurrent.ConcurrentMap;
 
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.EventTask;
+import com.velocitypowered.api.event.PostOrder;
 import com.velocitypowered.api.event.connection.DisconnectEvent;
 import com.velocitypowered.api.event.connection.PreLoginEvent;
 import com.velocitypowered.api.event.player.GameProfileRequestEvent;
@@ -16,7 +17,7 @@ import com.velocitypowered.api.event.player.ServerPreConnectEvent;
 import com.velocitypowered.api.event.player.ServerPostConnectEvent;
 import com.velocitypowered.api.proxy.ProxyServer;
 import com.velocitypowered.api.proxy.server.RegisteredServer;
-
+import com.velocitypowered.api.util.GameProfile;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 
@@ -37,11 +38,16 @@ public class NetworkListener
         this.plugin = plugin;
     }
 
-    @Subscribe
+    @Subscribe(order = PostOrder.LATE)
     public EventTask onPreLogin(PreLoginEvent event)
     {
-        String username = event.getUsername();
-        UUID sessionId = event.getConnection().getSessionId();
+        final String username = event.getUsername();
+        final UUID sessionId = event.getConnection().getSessionId();
+
+        if (event.getResult().isForceOfflineMode())
+        {
+            return null;
+        }
 
         return EventTask.withContinuation(continuation -> profileLookup.isPremium(username)
             .whenComplete((premium, error) ->
@@ -69,12 +75,12 @@ public class NetworkListener
     @Subscribe
     public void onGameProfileRequest(GameProfileRequestEvent event)
     {
-        UUID sessionId = event.getConnection().getSessionId();
-        String username = crackedSessions.remove(sessionId);
+        final UUID sessionId = event.getConnection().getSessionId();
+        final String username = crackedSessions.remove(sessionId);
         if (username == null) return;
 
-        var profile = event.getGameProfile();
-        String prefixedName = "+" + username.substring(0, Math.min(username.length(), 15));
+        final GameProfile profile = event.getGameProfile();
+        final String prefixedName = "+" + username.substring(0, Math.min(username.length(), 15));
         event.setGameProfile(profile.withName(prefixedName));
         plugin.getAuthManager().markCracked(sessionId, profile.getId(), username);
     }
@@ -96,7 +102,7 @@ public class NetworkListener
     @Subscribe
     public void onDisconnect(DisconnectEvent event)
     {
-        UUID sessionId = event.getPlayer().getSessionId();
+        final UUID sessionId = event.getPlayer().getSessionId();
         crackedSessions.remove(sessionId);
         plugin.getAuthManager().disconnect(sessionId);
     }
@@ -137,7 +143,7 @@ public class NetworkListener
     @Subscribe
     public void onKickedFromServer(KickedFromServerEvent event)
     {
-        Optional<RegisteredServer> limbo = proxy.getServer(LIMBO);
+        final Optional<RegisteredServer> limbo = proxy.getServer(LIMBO);
         if (limbo.isEmpty()) return;
         if (event.getServer().getServerInfo().getName().equalsIgnoreCase(LIMBO)) return;
 

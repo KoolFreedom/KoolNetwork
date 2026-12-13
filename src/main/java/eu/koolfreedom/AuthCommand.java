@@ -4,6 +4,7 @@ import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.proxy.Player;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 
+import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
 
 final class AuthCommand implements SimpleCommand
@@ -29,7 +30,7 @@ final class AuthCommand implements SimpleCommand
             return;
         }
 
-        String[] args = invocation.arguments();
+        final String[] args = invocation.arguments();
         if (registration ? args.length != 2 : args.length != 1)
         {
             player.sendMessage(MM.deserialize(registration
@@ -60,7 +61,7 @@ final class AuthCommand implements SimpleCommand
         {
             try
             {
-                CrackedAuthManager.Result result = registration
+                final CrackedAuthManager.Result result = registration
                     ? plugin.getAuthManager().register(player, password)
                     : plugin.getAuthManager().login(player, password);
                 sendResult(player, result);
@@ -72,7 +73,7 @@ final class AuthCommand implements SimpleCommand
             }
             finally
             {
-                java.util.Arrays.fill(password, '\0');
+                Arrays.fill(password, '\0');
             }
         });
     }

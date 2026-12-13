@@ -69,8 +69,8 @@ public final class CrackedAuthManager
 
     public Result register(Player player, char[] password) throws Exception
     {
-        UUID sessionId = player.getSessionId();
-        SessionAccount session = sessions.get(sessionId);
+        final UUID sessionId = player.getSessionId();
+        final SessionAccount session = sessions.get(sessionId);
         if (session == null) return Result.NOT_CRACKED;
         if (!validPassword(password)) return Result.INVALID_PASSWORD;
 
@@ -79,9 +79,9 @@ public final class CrackedAuthManager
             if (accounts.containsKey(session.username)) return Result.ALREADY_REGISTERED;
         }
 
-        byte[] salt = new byte[SALT_BYTES];
+        final byte[] salt = new byte[SALT_BYTES];
         random.nextBytes(salt);
-        PasswordRecord record = new PasswordRecord(salt, derive(password, salt));
+        final PasswordRecord record = new PasswordRecord(salt, derive(password, salt));
 
         synchronized (accounts)
         {
@@ -105,8 +105,8 @@ public final class CrackedAuthManager
 
     public Result login(Player player, char[] password) throws Exception
     {
-        UUID sessionId = player.getSessionId();
-        SessionAccount session = sessions.get(sessionId);
+        final UUID sessionId = player.getSessionId();
+        final SessionAccount session = sessions.get(sessionId);
         if (session == null) return Result.NOT_CRACKED;
         if (!validPassword(password)) return Result.INVALID_PASSWORD;
 
@@ -132,7 +132,7 @@ public final class CrackedAuthManager
 
     private byte[] derive(char[] password, byte[] salt) throws Exception
     {
-        PBEKeySpec spec = new PBEKeySpec(password, salt, ITERATIONS, KEY_BITS);
+        final PBEKeySpec spec = new PBEKeySpec(password, salt, ITERATIONS, KEY_BITS);
         try
         {
             return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
@@ -143,25 +143,24 @@ public final class CrackedAuthManager
         }
     }
 
-    @SuppressWarnings("unchecked")
     private void load()
     {
         if (!Files.exists(accountsFile)) return;
         try
         {
-            Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
-            Object loaded = yaml.load(Files.readString(accountsFile, StandardCharsets.UTF_8));
+            final Yaml yaml = new Yaml(new SafeConstructor(new LoaderOptions()));
+            final Object loaded = yaml.load(Files.readString(accountsFile, StandardCharsets.UTF_8));
             if (!(loaded instanceof Map<?, ?> data)) return;
 
             for (Map.Entry<?, ?> entry : data.entrySet())
             {
                 if (!(entry.getKey() instanceof String username) || !(entry.getValue() instanceof Map<?, ?> values))
                     continue;
-                Object salt = values.get("salt");
-                Object hash = values.get("hash");
+                final Object salt = values.get("salt");
+                final Object hash = values.get("hash");
                 if (!(salt instanceof String saltValue) || !(hash instanceof String hashValue)) continue;
-                byte[] saltBytes = Base64.getDecoder().decode(saltValue);
-                byte[] hashBytes = Base64.getDecoder().decode(hashValue);
+                final byte[] saltBytes = Base64.getDecoder().decode(saltValue);
+                final byte[] hashBytes = Base64.getDecoder().decode(hashValue);
                 if (saltBytes.length == SALT_BYTES && hashBytes.length == KEY_BITS / 8)
                     accounts.put(username, new PasswordRecord(saltBytes, hashBytes));
             }
@@ -174,18 +173,18 @@ public final class CrackedAuthManager
 
     private void save() throws IOException
     {
-        Map<String, Object> output = new LinkedHashMap<>();
+        final Map<String, Object> output = new LinkedHashMap<>();
         for (Map.Entry<String, PasswordRecord> entry : accounts.entrySet())
         {
-            Map<String, String> values = new LinkedHashMap<>();
+            final Map<String, String> values = new LinkedHashMap<>();
             values.put("salt", Base64.getEncoder().encodeToString(entry.getValue().salt));
             values.put("hash", Base64.getEncoder().encodeToString(entry.getValue().hash));
             output.put(entry.getKey(), values);
         }
 
-        DumperOptions options = new DumperOptions();
+        final DumperOptions options = new DumperOptions();
         options.setDefaultFlowStyle(DumperOptions.FlowStyle.BLOCK);
-        Path temporaryFile = accountsFile.resolveSibling(accountsFile.getFileName() + ".tmp");
+        final Path temporaryFile = accountsFile.resolveSibling(accountsFile.getFileName() + ".tmp");
         Files.writeString(temporaryFile, new Yaml(options).dump(output), StandardCharsets.UTF_8);
         try
         {

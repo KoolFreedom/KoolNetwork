@@ -5,6 +5,7 @@ import com.velocitypowered.api.command.SimpleCommand;
 import com.velocitypowered.api.event.Subscribe;
 import com.velocitypowered.api.event.proxy.ProxyInitializeEvent;
 import com.velocitypowered.api.plugin.Plugin;
+import com.velocitypowered.api.plugin.Dependency;
 import com.velocitypowered.api.plugin.annotation.DataDirectory;
 import com.velocitypowered.api.proxy.ProxyServer;
 import net.kyori.adventure.text.minimessage.MiniMessage;
@@ -25,7 +26,8 @@ import java.util.Map;
         name = "KoolNetwork",
         version = "1.0",
         description = "Network routing plugin for KoolFreedom.",
-        authors = {"gamingto12"}
+        authors = {"gamingto12"},
+        dependencies = {@Dependency(id = "floodgate", optional = true)}
 )
 public class KoolNetwork
 {
@@ -96,7 +98,7 @@ public class KoolNetwork
         try
         {
             Files.createDirectories(dataDirectory);
-            Path configPath = dataDirectory.resolve("config.yml");
+            final Path configPath = dataDirectory.resolve("config.yml");
 
             // Copy default config if it doesn't exist
             if (!Files.exists(configPath))
@@ -111,7 +113,7 @@ public class KoolNetwork
             // Load config
             try (InputStream in = Files.newInputStream(configPath))
             {
-                Map<String, Object> config = new Yaml().load(in);
+                final Map<String, Object> config = new Yaml().load(in);
                 if (config != null && config.containsKey("dev-whitelist"))
                 {
                     devWhitelist = (List<String>) config.get("dev-whitelist");

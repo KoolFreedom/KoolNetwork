@@ -34,17 +34,17 @@ final class PremiumProfileLookup
         if (username == null || !username.matches("[A-Za-z0-9_]{1,16}"))
             return CompletableFuture.failedFuture(new IllegalArgumentException("Invalid username"));
 
-        String key = username.toLowerCase(java.util.Locale.ROOT);
-        CacheEntry cached = cache.get(key);
+        final String key = username.toLowerCase(java.util.Locale.ROOT);
+        final CacheEntry cached = cache.get(key);
         if (cached != null && cached.expiresAtNanos > System.nanoTime())
             return CompletableFuture.completedFuture(cached.premium);
 
-        CompletableFuture<Boolean> pending = new CompletableFuture<>();
-        CompletableFuture<Boolean> existing = inFlight.putIfAbsent(key, pending);
+        final CompletableFuture<Boolean> pending = new CompletableFuture<>();
+        final CompletableFuture<Boolean> existing = inFlight.putIfAbsent(key, pending);
         if (existing != null) return existing;
 
-        String encodedName = URLEncoder.encode(username, StandardCharsets.UTF_8);
-        HttpRequest request = HttpRequest.newBuilder(URI.create(PROFILE_ENDPOINT + encodedName))
+        final String encodedName = URLEncoder.encode(username, StandardCharsets.UTF_8);
+        final HttpRequest request = HttpRequest.newBuilder(URI.create(PROFILE_ENDPOINT + encodedName))
             .timeout(Duration.ofSeconds(5))
             .header("Accept", "application/json")
             .header("User-Agent", "KoolNetwork/1.0")
@@ -77,7 +77,7 @@ final class PremiumProfileLookup
         if (response.statusCode() != 200)
             throw new IllegalStateException("Mojang profile lookup returned HTTP " + response.statusCode());
 
-        Object parsed = yaml.load(response.body());
+        final Object parsed = yaml.load(response.body());
         if (!(parsed instanceof Map<?, ?> profile)
             || !(profile.get("id") instanceof String id)
             || !id.matches("[0-9a-fA-F]{32}")

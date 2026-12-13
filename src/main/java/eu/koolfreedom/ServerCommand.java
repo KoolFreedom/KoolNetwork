@@ -42,7 +42,7 @@ public class ServerCommand implements SimpleCommand
             return;
         }
 
-        String[] args = invocation.arguments();
+        final String[] args = invocation.arguments();
 
         if (args.length == 0)
         {
@@ -50,7 +50,7 @@ public class ServerCommand implements SimpleCommand
             return;
         }
 
-        String target = args[0].toLowerCase();
+        final String target = args[0].toLowerCase();
 
         if (!ALL_SERVERS.contains(target))
         {
@@ -70,7 +70,7 @@ public class ServerCommand implements SimpleCommand
             return;
         }
 
-        Optional<RegisteredServer> registeredServer = proxy.getServer(target);
+        final Optional<RegisteredServer> registeredServer = proxy.getServer(target);
         if (registeredServer.isEmpty())
         {
             player.sendMessage(MM.deserialize(
@@ -103,7 +103,7 @@ public class ServerCommand implements SimpleCommand
     {
         boolean isDev = isAuthorized(player);
 
-        StringBuilder list = new StringBuilder();
+        final StringBuilder list = new StringBuilder();
         list.append("\n").append(PREFIX).append("<white>Available servers:</white>\n")
             .append("<dark_gray> ┌</dark_gray>\n")
             .append("<dark_gray> ├ </dark_gray><gradient:#34d399:#6ee7b7>survival</gradient> <dark_gray>—</dark_gray> <gray>Survival SMP</gray>\n")

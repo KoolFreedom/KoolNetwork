@@ -16,6 +16,7 @@ gradle-app.setting
 *.iws
 *.ipr
 /.vscode/
+/bin/
 
 # OS
 .DS_Store
