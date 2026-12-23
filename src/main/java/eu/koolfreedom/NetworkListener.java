@@ -147,12 +147,6 @@ public class NetworkListener
         if (limbo.isEmpty()) return;
         if (event.getServer().getServerInfo().getName().equalsIgnoreCase(LIMBO)) return;
 
-        event.setResult(KickedFromServerEvent.RedirectPlayer.create(
-                limbo.get(),
-                MM.deserialize(
-                        PREFIX + "<red>You were disconnected from <white>"
-                                + event.getServer().getServerInfo().getName()
-                                + "</white>.<newline>"
-                                + "<gray>Use <white>/server <name></white> to reconnect.")));
+        event.setResult(KickedFromServerEvent.RedirectPlayer.create(limbo.get()));
     }
 }
